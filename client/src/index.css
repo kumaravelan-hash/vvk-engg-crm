@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body {
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Zalando Sans Expanded', 'Montserrat', sans-serif;
+  }
+}
+
+:root {
+  --app-bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-soft: #f8fafc;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+}
+
+:root[data-theme="dark"] {
+  --app-bg: #101113;
+  --surface: #1a1b1e;
+  --surface-soft: #232529;
+  --border: #34363b;
+  --text: #f3f4f6;
+  --muted: #a1a1aa;
+  color-scheme: dark;
+}
+
+.app-shell { background: var(--app-bg); color: var(--text); }
+.app-header, .app-sidebar, .app-footer { background: var(--surface); border-color: var(--border); }
+.app-status { background: var(--surface-soft); border-color: var(--border); }
+
+:root[data-theme="dark"] .bg-white,
+:root[data-theme="dark"] .bg-slate-50,
+:root[data-theme="dark"] .bg-slate-100 {
+  background-color: var(--surface) !important;
+}
+
+:root[data-theme="dark"] .bg-slate-50,
+:root[data-theme="dark"] .bg-slate-100 {
+  background-color: var(--surface-soft) !important;
+}
+
+:root[data-theme="dark"] .text-slate-900,
+:root[data-theme="dark"] .text-slate-800,
+:root[data-theme="dark"] .text-slate-700 {
+  color: #edf4ff !important;
+}
+
+:root[data-theme="dark"] .text-slate-500,
+:root[data-theme="dark"] .text-slate-400 {
+  color: var(--muted) !important;
+}
+
+:root[data-theme="dark"] .border-slate-200,
+:root[data-theme="dark"] .border-slate-100 {
+  border-color: var(--border) !important;
+}
+
+.theme-toggle,
+.sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 9999px;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: 0.2s ease;
+}
+
+.sidebar-toggle {
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+}
+
+.theme-toggle:hover,
+.sidebar-toggle:hover {
+  color: #0355a2;
+  border-color: #7cc4fd;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.4);
+}

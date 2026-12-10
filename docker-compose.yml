@@ -1,0 +1,73 @@
+name: vvk-engg
+
+services:
+  # Isolated MySQL 8 Database container for VVK Engineering
+  vvk-engg-db:
+    image: mysql:8.0
+    container_name: vvk-engg-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: vvk_engg_root_pass_2026!
+      MYSQL_DATABASE: vvk_engg
+      MYSQL_USER: vvk_engg_user
+      MYSQL_PASSWORD: vvk_engg_secure_password_2026!
+    volumes:
+      - vvk_engg_mysql_data:/var/lib/mysql
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - vvk-engg-internal
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pvvk_engg_root_pass_2026!"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # VVK Engineering Application
+  vvk-engg-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vvk-engg
+    restart: unless-stopped
+    depends_on:
+      vvk-engg-db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DB_HOST: vvk-engg-db
+      DB_PORT: 3306
+      DB_USER: vvk_engg_user
+      DB_PASSWORD: vvk_engg_secure_password_2026!
+      DB_NAME: vvk_engg
+      JWT_SECRET: vvk_engineering_jwt_production_secret_2026!
+    ports:
+      - "3001:3001"
+    volumes:
+      - vvk_engg_uploads:/app/uploads
+    networks:
+      - vvk-engg-internal
+      - coolify
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=coolify"
+      - "traefik.http.services.vvk-engg.loadbalancer.server.port=3001"
+      - "traefik.http.routers.vvk-engg.rule=Host(`engg.vvkindustries.com`)"
+      - "traefik.http.routers.vvk-engg.entrypoints=https"
+      - "traefik.http.routers.vvk-engg.tls=true"
+      - "traefik.http.routers.vvk-engg.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.vvk-engg-http.rule=Host(`engg.vvkindustries.com`)"
+      - "traefik.http.routers.vvk-engg-http.entrypoints=http"
+      - "traefik.http.routers.vvk-engg-http.middlewares=vvk-engg-https"
+      - "traefik.http.middlewares.vvk-engg-https.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.vvk-engg-https.redirectscheme.permanent=true"
+
+networks:
+  vvk-engg-internal:
+    driver: bridge
+  coolify:
+    external: true
+
+volumes:
+  vvk_engg_mysql_data:
+  vvk_engg_uploads:
