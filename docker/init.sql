@@ -149,7 +149,7 @@ ON DUPLICATE KEY UPDATE
 -- Seed Default Super Admin User (password: admin123)
 -- bcrypt hash for 'admin123' generated with bcryptjs cost 10
 INSERT INTO users (id, user_code, name, email, username, password_hash, mobile, role_id, department, status) VALUES
-(1, 'VVK-USR-001', 'Praveen (Admin)', 'admin@vvk.com', 'admin', '$2a$10$Tsq9Q.dXWgUwNLhPU4f2tOdUsuJBEdVZT/Nk1e4ZikhLNkp6T3qdO', '9876543210', 1, 'Executive', 'active')
+(1, 'VVK-USR-001', 'Praveen (Admin)', 'admin@vvkengg.com', 'admin', '$2a$10$Tsq9Q.dXWgUwNLhPU4f2tOdUsuJBEdVZT/Nk1e4ZikhLNkp6T3qdO', '9876543210', 1, 'Executive', 'active')
 ON DUPLICATE KEY UPDATE
   name=VALUES(name),
   email=VALUES(email),

@@ -345,23 +345,30 @@ export async function initDatabase() {
 
     // 6. Ensure the default super admin and Account Executive user have working credentials.
     const [adminUsers]: any = await pool.query(
-      'SELECT id, password_hash FROM users WHERE email = ? OR username = ? LIMIT 1',
-      ['admin@vvk.com', 'admin']
+      'SELECT id, email, password_hash, role_id, status FROM users WHERE email IN (?, ?) OR username = ? LIMIT 1',
+      ['admin@vvkengg.com', 'admin@vvk.com', 'admin']
     );
     const adminPasswordHash = await bcrypt.hash('admin123', 10);
 
     if (adminUsers.length === 0) {
-      console.log('[VVK Database] Seeding default admin user (admin@vvk.com / admin123)...');
+      console.log('[VVK Engineering Database] Seeding default admin user (admin@vvkengg.com / admin123)...');
       await pool.query(`
         INSERT INTO users (id, user_code, name, email, username, password_hash, mobile, role_id, department, status)
-        VALUES (1, 'VVK-USR-001', 'Praveen (Admin)', 'admin@vvk.com', 'admin', ?, '9876543210', 1, 'Executive', 'active')
+        VALUES (1, 'VVK-USR-001', 'Praveen (Admin)', 'admin@vvkengg.com', 'admin', ?, '9876543210', 1, 'Executive', 'active')
       `, [adminPasswordHash]);
-    } else if (!(await bcrypt.compare('admin123', adminUsers[0].password_hash))) {
-      console.warn('[VVK Database] Repairing default admin password hash...');
-      await pool.query(
-        'UPDATE users SET password_hash = ?, status = ?, role_id = ? WHERE id = ?',
-        [adminPasswordHash, 'active', 1, adminUsers[0].id]
-      );
+    } else {
+      const needsAdminRepair =
+        adminUsers[0].email !== 'admin@vvkengg.com'
+        || adminUsers[0].role_id !== 1
+        || adminUsers[0].status !== 'active'
+        || !(await bcrypt.compare('admin123', adminUsers[0].password_hash));
+      if (needsAdminRepair) {
+        console.log('[VVK Engineering Database] Updating default admin user (admin@vvkengg.com / admin123)...');
+        await pool.query(
+          'UPDATE users SET email = ?, password_hash = ?, status = ?, role_id = ? WHERE id = ?',
+          ['admin@vvkengg.com', adminPasswordHash, 'active', 1, adminUsers[0].id]
+        );
+      }
     }
 
     const [lekhaUsers]: any = await pool.query(
