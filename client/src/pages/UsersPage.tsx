@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from '../components/Modal';
 
 interface UserItem {
   id: number;
@@ -353,32 +354,27 @@ export default function UsersPage() {
       </div>
 
       {/* Edit User Modal */}
-      {editingUser && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="font-cta font-extrabold text-slate-900 text-lg">
-                  Edit User: {editingUser.name}
-                </h3>
-                <span className="font-mono text-xs text-vvk-700">{editingUser.user_code}</span>
-              </div>
-              <button
-                onClick={() => setEditingUser(null)}
-                className="text-slate-400 hover:text-slate-600 font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
+      <Modal
+        isOpen={Boolean(editingUser)}
+        onClose={() => !isSaving && setEditingUser(null)}
+        size="md"
+        closeOnBackdrop={!isSaving}
+        closeOnEscape={!isSaving}
+      >
+        <ModalHeader
+          title={editingUser ? `Edit User: ${editingUser.name}` : 'Edit User'}
+          description={editingUser ? editingUser.user_code : undefined}
+          icon={<Users className="h-5 w-5" />}
+          onClose={isSaving ? undefined : () => setEditingUser(null)}
+        />
+        <form onSubmit={handleUpdateUser} className="flex flex-1 flex-col overflow-hidden">
+          <ModalBody className="space-y-4">
             {errorMsg && (
               <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
             )}
-
-            <form onSubmit={handleUpdateUser} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Full Name *</label>
@@ -484,26 +480,26 @@ export default function UsersPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setEditingUser(null)}
-                  className="px-4 py-2 font-bold text-slate-600 hover:bg-slate-100 rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="px-5 py-2 font-bold bg-vvk-700 hover:bg-vvk-800 text-white rounded-xl shadow-md shadow-vvk-800/20"
-                >
-                  {isSaving ? 'Updating...' : 'Update User'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </ModalBody>
+          <ModalFooter>
+            <button
+              type="button"
+              onClick={() => setEditingUser(null)}
+              disabled={isSaving}
+              className="w-full sm:w-auto px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="w-full sm:w-auto px-5 py-2 text-sm font-semibold bg-vvk-700 hover:bg-vvk-800 text-white rounded-xl shadow-sm disabled:opacity-50"
+            >
+              {isSaving ? 'Updating...' : 'Update User'}
+            </button>
+          </ModalFooter>
+        </form>
+      </Modal>
     </div>
   );
 }

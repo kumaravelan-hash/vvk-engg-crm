@@ -162,6 +162,7 @@ export async function initDatabase() {
         approved_at TIMESTAMP NULL,
         rejection_reason TEXT NULL,
         notes TEXT NULL,
+        adjustment ENUM('Yes', 'No') NOT NULL DEFAULT 'No',
         created_by INT NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -185,6 +186,7 @@ export async function initDatabase() {
       ['due_date', 'DATE NULL'],
       ['payment_reference', 'VARCHAR(100) NULL'],
       ['rtgs_done_date', 'DATE NULL'],
+      ['adjustment', "ENUM('Yes', 'No') NOT NULL DEFAULT 'No'"],
     ] as const;
     for (const [columnName, definition] of paymentColumns) {
       const [columns]: any = await pool.query(
@@ -274,6 +276,7 @@ export async function initDatabase() {
         period_type ENUM('annual', 'quarterly', 'monthly') DEFAULT 'annual',
         status ENUM('draft', 'active', 'reviewed', 'closed') DEFAULT 'active',
         notes TEXT NULL,
+        adjustment ENUM('Yes', 'No') NOT NULL DEFAULT 'No',
         created_by INT NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

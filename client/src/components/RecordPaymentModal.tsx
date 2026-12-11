@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, CreditCard } from 'lucide-react';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from './Modal';
 import { apiRequest } from '../lib/api';
 import { formatDisplayDate, formatINR, PaymentItem } from '../lib/payments';
 
@@ -90,48 +91,38 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div>
-            <h3 className="font-extrabold text-slate-900 text-lg">Record Payment</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {payment.invoice_number} · {payment.vendor_name}
-              {payment.invoice_date ? ` · Date: ${formatDisplayDate(payment.invoice_date)}` : ''}
-            </p>
+    <Modal isOpen={true} onClose={onClose} size="sm" closeOnBackdrop={!isSaving} closeOnEscape={!isSaving}>
+      <ModalHeader
+        title="Record Payment"
+        description={`${payment.invoice_number} · ${payment.vendor_name}${payment.invoice_date ? ` · Date: ${formatDisplayDate(payment.invoice_date)}` : ''}`}
+        icon={<CreditCard className="h-5 w-5" />}
+        onClose={isSaving ? undefined : onClose}
+      />
+      <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
+        <ModalBody className="space-y-4">
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs">
+            <div>
+              <div className="text-[10px] font-bold uppercase text-slate-400">Total</div>
+              <div className="font-bold text-slate-800 mt-0.5">{formatINR(totalAmount)}</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold uppercase text-emerald-600">Paid</div>
+              <div className="font-bold text-emerald-600 mt-0.5">{formatINR(previouslyPaid)}</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold uppercase text-amber-600">Due</div>
+              <div className="font-bold text-amber-600 mt-0.5">{formatINR(remainingDue)}</div>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 font-bold"
-          >
-            ✕
-          </button>
-        </div>
 
-        <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs">
-          <div>
-            <div className="text-[10px] font-bold uppercase text-slate-400">Total</div>
-            <div className="font-bold text-slate-800 mt-0.5">{formatINR(totalAmount)}</div>
-          </div>
-          <div>
-            <div className="text-[10px] font-bold uppercase text-emerald-600">Paid</div>
-            <div className="font-bold text-emerald-600 mt-0.5">{formatINR(previouslyPaid)}</div>
-          </div>
-          <div>
-            <div className="text-[10px] font-bold uppercase text-amber-600">Due</div>
-            <div className="font-bold text-amber-600 mt-0.5">{formatINR(remainingDue)}</div>
-          </div>
-        </div>
-
-        {error && (
-          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
+          {error && (
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="font-bold text-slate-700">Amount Paying Now (₹)</label>
@@ -198,25 +189,26 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-vvk-700 hover:bg-vvk-800 text-white font-bold shadow-md shadow-vvk-800/20 disabled:opacity-60"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              {isSaving ? 'Saving...' : 'Confirm Payment'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </ModalBody>
+        <ModalFooter>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSaving}
+            className="w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-vvk-700 hover:bg-vvk-800 text-white text-sm font-semibold shadow-sm disabled:opacity-60"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            {isSaving ? 'Saving...' : 'Confirm Payment'}
+          </button>
+        </ModalFooter>
+      </form>
+    </Modal>
   );
 };

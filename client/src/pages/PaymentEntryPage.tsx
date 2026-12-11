@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { apiRequest, uploadFile } from '../lib/api';
+import { ConfirmDialog, Modal, ModalBody, ModalFooter, ModalHeader } from '../components/Modal';
 import { useAuth } from '../context/AuthContext';
 import {
   exportPaymentsToExcel,
@@ -40,6 +41,7 @@ interface PaymentItem {
   payment_date: string | null;
   rtgs_done_date: string | null;
   payment_reference: string | null;
+  adjustment?: 'Yes' | 'No';
   payment_status: 'unpaid' | 'paid' | 'partial' | 'overdue';
 }
 
@@ -86,6 +88,7 @@ export default function PaymentEntryPage() {
   // Filters & Pagination
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilterOption>('all');
+  const [adjustmentFilter, setAdjustmentFilter] = useState<'all' | 'Yes' | 'No'>('all');
   const [vendorFilter, setVendorFilter] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -117,6 +120,7 @@ export default function PaymentEntryPage() {
   const [paymentMode, setPaymentMode] = useState<'upi' | 'bank_transfer' | 'cash' | 'cheque' | 'card'>('bank_transfer');
   const [rtgsDoneDate, setRtgsDoneDate] = useState('');
   const [referenceNumber, setReferenceNumber] = useState('');
+  const [adjustment, setAdjustment] = useState<'Yes' | 'No'>('No');
   const [dueDate, setDueDate] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -131,6 +135,7 @@ export default function PaymentEntryPage() {
       const queryParams = new URLSearchParams();
       if (search.trim()) queryParams.set('search', search.trim());
       if (statusFilter !== 'all') queryParams.set('status', statusFilter);
+      if (adjustmentFilter !== 'all') queryParams.set('adjustment', adjustmentFilter);
       if (vendorFilter.trim()) queryParams.set('vendor', vendorFilter.trim());
       if (startDate) queryParams.set('startDate', startDate);
       if (endDate) queryParams.set('endDate', endDate);
@@ -162,7 +167,7 @@ export default function PaymentEntryPage() {
       fetchData();
     }, 200);
     return () => clearTimeout(timer);
-  }, [search, statusFilter, vendorFilter, startDate, endDate]);
+  }, [search, statusFilter, adjustmentFilter, vendorFilter, startDate, endDate]);
 
   useEffect(() => {
     let active = true;
@@ -262,6 +267,7 @@ export default function PaymentEntryPage() {
 
       const invoiceYmd = item.invoice_date?.slice(0, 10) || '';
       if (startDate && (!invoiceYmd || invoiceYmd < startDate)) return false;
+      if (adjustmentFilter !== 'all' && (item.adjustment || 'No') !== adjustmentFilter) return false;
       if (endDate && (!invoiceYmd || invoiceYmd > endDate)) return false;
 
       if (searchNeedle) {
@@ -282,10 +288,10 @@ export default function PaymentEntryPage() {
 
       return true;
     });
-  }, [payments, search, statusFilter, vendorFilter, startDate, endDate]);
+  }, [payments, search, statusFilter, adjustmentFilter, vendorFilter, startDate, endDate]);
 
   const hasActiveFilters = Boolean(
-    search.trim() || statusFilter !== 'all' || vendorFilter.trim() || startDate || endDate
+    search.trim() || statusFilter !== 'all' || adjustmentFilter !== 'all' || vendorFilter.trim() || startDate || endDate
   );
 
   const clearFilters = () => {
@@ -317,6 +323,7 @@ export default function PaymentEntryPage() {
     setPaymentMode('bank_transfer');
     setRtgsDoneDate('');
     setReferenceNumber('');
+    setAdjustment('No');
     setDueDate('');
     setFormError(null);
     setIsModalOpen(true);
@@ -343,6 +350,7 @@ export default function PaymentEntryPage() {
     setPaymentMode(payment.payment_mode || 'bank_transfer');
     setRtgsDoneDate(payment.rtgs_done_date?.slice(0, 10) || '');
     setReferenceNumber(payment.payment_reference || '');
+    setAdjustment(payment.adjustment === 'Yes' ? 'Yes' : 'No');
     setDueDate(payment.due_date?.slice(0, 10) || '');
     setFormError(null);
     setIsModalOpen(true);
@@ -392,6 +400,7 @@ export default function PaymentEntryPage() {
         paymentDate: rtgsDoneDate || null,
         rtgsDoneDate: rtgsDoneDate || null,
         referenceNumber: referenceNumber.trim() || null,
+        adjustment,
         dueDate: dueDate || undefined,
         paymentStatus,
       };
@@ -625,6 +634,28 @@ export default function PaymentEntryPage() {
                 </button>
               );
             })}
+            <span className="ml-2 text-xs font-bold uppercase tracking-wider text-slate-400">Adjustment:</span>
+            {(['all', 'Yes', 'No'] as const).map((opt) => {
+              const isSelected = adjustmentFilter === opt;
+              return (
+                <button
+                  key={`adj-${opt}`}
+                  type="button"
+                  onClick={() => setAdjustmentFilter(opt)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                    isSelected
+                      ? opt === 'Yes'
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : opt === 'No'
+                          ? 'bg-slate-800 text-white border-slate-800'
+                          : 'bg-vvk-700 text-white border-vvk-700'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {opt === 'all' ? 'All' : opt}
+                </button>
+              );
+            })}
           </div>
 
           {/* Vendor / Supplier Filter & Custom Date Range */}
@@ -745,6 +776,7 @@ export default function PaymentEntryPage() {
                     <th className="py-3 px-4">Payment Status</th>
                     <th className="py-3 px-4">RTGS Done Date</th>
                     <th className="py-3 px-4">Reference Number</th>
+                    <th className="py-3 px-4">Adjustment</th>
                     <th className="py-3 px-4">Payment Mode</th>
                     <th className="py-3 px-4">Due Date</th>
                     <th className="py-3 px-4">Bill ID</th>
@@ -792,6 +824,15 @@ export default function PaymentEntryPage() {
                         </td>
                         <td className="py-3 px-4 font-mono text-slate-500 whitespace-nowrap">{formatDisplayDate(p.rtgs_done_date)}</td>
                         <td className="py-3 px-4 font-mono text-slate-700 whitespace-nowrap">{p.payment_reference || '—'}</td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                            p.adjustment === 'Yes'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}>
+                            {p.adjustment === 'Yes' ? 'Yes' : 'No'}
+                          </span>
+                        </td>
                         <td className="py-3 px-4 whitespace-nowrap capitalize">{p.payment_mode.replace('_', ' ')}</td>
                         <td className="py-3 px-4 font-mono text-slate-500 whitespace-nowrap">{formatDisplayDate(p.due_date)}</td>
                         <td className="py-3 px-4 font-mono whitespace-nowrap">{p.bill_id}</td>
@@ -899,26 +940,27 @@ export default function PaymentEntryPage() {
       })()}
 
       {/* Add / Edit Payment Entry Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-cta font-extrabold text-slate-900 text-lg">
-                {editingId ? 'Edit Invoice' : 'Add Invoice'}
-              </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 font-bold">
-                ✕
-              </button>
-            </div>
-
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => !isSaving && setIsModalOpen(false)}
+        size="lg"
+        closeOnBackdrop={!isSaving}
+        closeOnEscape={!isSaving}
+      >
+        <ModalHeader
+          title={editingId ? 'Edit Invoice' : 'Add Invoice'}
+          description="Enter invoice, vendor, GST, and payment details."
+          icon={<FileText className="h-5 w-5" />}
+          onClose={isSaving ? undefined : () => setIsModalOpen(false)}
+        />
+        <form onSubmit={handleSavePayment} className="flex flex-1 flex-col overflow-hidden text-xs">
+          <ModalBody className="space-y-4">
             {formError && (
               <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{formError}</span>
               </div>
             )}
-
-            <form onSubmit={handleSavePayment} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Invoice Number</label>
@@ -1232,6 +1274,17 @@ export default function PaymentEntryPage() {
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-vvk-600"
                   />
                 </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Adjustment</label>
+                  <select
+                    value={adjustment}
+                    onChange={(e) => setAdjustment(e.target.value as 'Yes' | 'No')}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-vvk-600"
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                  </select>
+                </div>
               </div>
 
               <div className="p-3.5 bg-vvk-50/60 border border-vvk-100 rounded-2xl space-y-3">
@@ -1322,83 +1375,45 @@ export default function PaymentEntryPage() {
                 {isBillUploading && <p className="text-xs text-vvk-700">Uploading bill...</p>}
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 font-bold text-slate-600 hover:bg-slate-100 rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="px-6 py-2.5 font-bold bg-vvk-700 hover:bg-vvk-800 text-white rounded-xl shadow-md shadow-vvk-800/20"
-                >
-                  {isSaving ? 'Saving...' : editingId ? 'Save Changes' : 'Save Invoice'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </ModalBody>
+          <ModalFooter>
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              disabled={isSaving}
+              className="w-full sm:w-auto px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="w-full sm:w-auto px-5 py-2 text-sm font-semibold bg-vvk-700 hover:bg-vvk-800 text-white rounded-xl shadow-sm disabled:opacity-60"
+            >
+              {isSaving ? 'Saving...' : editingId ? 'Save Changes' : 'Save Invoice'}
+            </button>
+          </ModalFooter>
+        </form>
+      </Modal>
 
-      {deleteCandidate && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !isDeleting) setDeleteCandidate(null);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-invoice-dialog-title"
-            aria-describedby="delete-invoice-dialog-description"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
-          >
-            <div className="flex items-start gap-4">
-              <div className="rounded-xl bg-rose-50 p-3 text-rose-600">
-                <Trash2 className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <h2 id="delete-invoice-dialog-title" className="text-lg font-extrabold text-slate-900">
-                  Delete invoice?
-                </h2>
-                <p id="delete-invoice-dialog-description" className="mt-1 break-words text-sm text-slate-600">
-                  Delete invoice <span className="font-bold">{deleteCandidate.invoice_number}</span> from{' '}
-                  <span className="font-bold">{deleteCandidate.vendor_name}</span>? This action cannot be undone.
-                </p>
-              </div>
-            </div>
-            {deleteError && (
-              <p role="alert" className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
-                {deleteError}
-              </p>
-            )}
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                autoFocus
-                disabled={isDeleting}
-                onClick={() => setDeleteCandidate(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={handleDelete}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60"
-              >
-                <Trash2 className="h-4 w-4" />
-                {isDeleting ? 'Deleting...' : 'Delete Invoice'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        isOpen={Boolean(deleteCandidate)}
+        onClose={() => !isDeleting && setDeleteCandidate(null)}
+        onConfirm={handleDelete}
+        title="Delete invoice?"
+        description={
+          deleteCandidate ? (
+            <>
+              Delete invoice <span className="font-bold">{deleteCandidate.invoice_number}</span> from{' '}
+              <span className="font-bold">{deleteCandidate.vendor_name}</span>? This action cannot be undone.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete Invoice"
+        variant="danger"
+        isLoading={isDeleting}
+        error={deleteError}
+      />
 
     </div>
   );

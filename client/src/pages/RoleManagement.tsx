@@ -11,6 +11,7 @@ import {
   Users,
   Lock,
 } from 'lucide-react';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from '../components/Modal';
 
 interface Role {
   id: number;
@@ -270,34 +271,33 @@ export default function RoleManagement() {
       )}
 
       {/* Create / Edit Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-cta font-extrabold text-slate-900 text-lg">
-                {editingRole ? `Edit Role: ${editingRole.name}` : 'Create New Role'}
-              </h3>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveRole} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Role Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={roleName}
-                  onChange={(e) => setRoleName(e.target.value)}
-                  placeholder="e.g. Regional Accountant"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-vvk-600 focus:bg-white text-slate-900 font-medium"
-                />
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => !isSaving && setIsModalOpen(false)}
+        size="md"
+        closeOnBackdrop={!isSaving}
+        closeOnEscape={!isSaving}
+      >
+        <ModalHeader
+          title={editingRole ? `Edit Role: ${editingRole.name}` : 'Create New Role'}
+          description="Define role name and granular module permissions."
+          icon={<ShieldCheck className="h-5 w-5" />}
+          onClose={isSaving ? undefined : () => setIsModalOpen(false)}
+        />
+        <form onSubmit={handleSaveRole} className="flex flex-1 flex-col overflow-hidden">
+          <ModalBody className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Role Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={roleName}
+                onChange={(e) => setRoleName(e.target.value)}
+                placeholder="e.g. Regional Accountant"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-vvk-600 focus:bg-white text-slate-900 font-medium"
+              />
               </div>
 
               <div>
@@ -350,26 +350,26 @@ export default function RoleManagement() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="px-5 py-2.5 text-xs font-bold bg-vvk-700 hover:bg-vvk-800 text-white rounded-xl shadow-md shadow-vvk-800/20 transition-all disabled:opacity-50"
-                >
-                  {isSaving ? 'Saving Role...' : 'Save Role'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </ModalBody>
+          <ModalFooter>
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              disabled={isSaving}
+              className="w-full sm:w-auto px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="w-full sm:w-auto px-5 py-2 text-sm font-semibold bg-vvk-700 hover:bg-vvk-800 text-white rounded-xl shadow-sm transition-all disabled:opacity-50"
+            >
+              {isSaving ? 'Saving Role...' : 'Save Role'}
+            </button>
+          </ModalFooter>
+        </form>
+      </Modal>
     </div>
   );
 }

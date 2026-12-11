@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ConfirmDialog, Modal, ModalBody, ModalFooter, ModalHeader } from '../components/Modal';
 import {
   AlertCircle,
   Building2,
@@ -558,26 +559,20 @@ export default function VendorManagementPage() {
         </div>
       </section>
 
-      {formMode && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6">
-          <div className="max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-8">
-            <div className="mb-6 flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <h2 className="font-cta text-xl font-extrabold text-slate-900">
-                  {formMode === 'edit' ? 'Edit Vendor' : 'Add Vendor'}
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">Enter vendor and contact information.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setFormMode(null)}
-                aria-label="Close vendor form"
-                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
+      <Modal
+        isOpen={Boolean(formMode)}
+        onClose={() => !isSaving && setFormMode(null)}
+        size="lg"
+        closeOnBackdrop={!isSaving}
+        closeOnEscape={!isSaving}
+      >
+        <ModalHeader
+          title={formMode === 'edit' ? 'Edit Vendor' : 'Add Vendor'}
+          description="Enter vendor and contact information."
+          icon={<Building2 className="h-5 w-5" />}
+          onClose={isSaving ? undefined : () => setFormMode(null)}
+        />
+        <ModalBody>
             {formError && (
               <div role="alert" className="mb-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                 <AlertCircle className="h-4 w-4 shrink-0" />
@@ -846,40 +841,36 @@ export default function VendorManagementPage() {
                 <button
                   type="button"
                   onClick={() => setFormMode(null)}
-                  className="rounded-xl px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100"
+                  disabled={isSaving}
+                  className="rounded-xl border border-slate-200 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="rounded-xl bg-vvk-700 px-5 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-vvk-800 disabled:opacity-60"
+                  className="rounded-xl bg-vvk-700 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-vvk-800 disabled:opacity-60"
                 >
                   {isSaving ? 'Saving...' : formMode === 'edit' ? 'Save Changes' : 'Create Vendor'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+        </ModalBody>
+      </Modal>
 
-      {viewingVendor && !formMode && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-8">
-            <div className="mb-6 flex items-start justify-between border-b border-slate-100 pb-4">
-              <div>
-                <p className="font-mono text-xs text-vvk-700">{viewingVendor.vendor_code}</p>
-                <h2 className="mt-1 font-cta text-xl font-extrabold text-slate-900">{viewingVendor.vendor_name}</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setViewingVendor(null)}
-                aria-label="Close vendor details"
-                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      <Modal
+        isOpen={Boolean(viewingVendor && !formMode)}
+        onClose={() => setViewingVendor(null)}
+        size="md"
+      >
+        <ModalHeader
+          title={viewingVendor?.vendor_name || ''}
+          description={viewingVendor?.vendor_code}
+          icon={<Building2 className="h-5 w-5" />}
+          onClose={() => setViewingVendor(null)}
+        />
+        <ModalBody>
+          {viewingVendor && (
             <div className="space-y-5 text-sm">
               <div>
                 <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-vvk-800">Vendor Details</p>
@@ -932,53 +923,38 @@ export default function VendorManagementPage() {
                 <p className="mt-1 text-slate-600">{billingLocationText(viewingVendor) || '—'}</p>
               </div>
             </div>
-            {canManageVendors && (
-              <div className="mt-7 flex justify-end border-t border-slate-100 pt-4">
+          )}
+            {canManageVendors && viewingVendor && (
+              <div className="mt-6 flex justify-end border-t border-slate-100 pt-4">
                 <button
                   type="button"
                   onClick={() => openEditForm(viewingVendor)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-vvk-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-vvk-800"
+                  className="inline-flex items-center gap-2 rounded-xl bg-vvk-700 px-4 py-2 text-sm font-semibold text-white hover:bg-vvk-800"
                 >
                   <Pencil className="h-4 w-4" /> Edit Vendor
                 </button>
               </div>
             )}
-          </div>
-        </div>
-      )}
+        </ModalBody>
+      </Modal>
 
-      {deleteCandidate && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="delete-vendor-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-              <Trash2 className="h-5 w-5" />
-            </div>
-            <h2 id="delete-vendor-title" className="font-cta text-lg font-extrabold text-slate-900">Delete vendor?</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+      <ConfirmDialog
+        isOpen={Boolean(deleteCandidate)}
+        onClose={() => { if (!isDeleting) { setDeleteCandidate(null); setPageError(null); } }}
+        onConfirm={handleDelete}
+        title="Delete vendor?"
+        description={
+          deleteCandidate ? (
+            <>
               Delete <span className="font-bold text-slate-900">{deleteCandidate.vendor_name}</span>? Existing invoices keep their saved vendor name.
-            </p>
-            {pageError && <p role="alert" className="mt-3 text-xs text-rose-600">{pageError}</p>}
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => { setDeleteCandidate(null); setPageError(null); }}
-                disabled={isDeleting}
-                className="rounded-xl px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={isDeleting}
-                className="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60"
-              >
-                {isDeleting ? 'Deleting...' : 'Delete Vendor'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </>
+          ) : null
+        }
+        confirmLabel="Delete Vendor"
+        variant="danger"
+        isLoading={isDeleting}
+        error={pageError}
+      />
     </div>
   );
 }

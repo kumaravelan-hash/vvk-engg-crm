@@ -74,7 +74,7 @@ async function start() {
       console.log(`===============================================`);
       console.log(`  VVK Engineering / Payments Portal            `);
       console.log(`  Server listening on http://0.0.0.0:${PORT}   `);
-      console.log(`  Subdomain target: engg.vvkindustries.com     `);
+      console.log(`  Subdomain target: vvkenggpayments.vvkindustries.com`);
       console.log(`===============================================`);
     });
   } catch (error) {

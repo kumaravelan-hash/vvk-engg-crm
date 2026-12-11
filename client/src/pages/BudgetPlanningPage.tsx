@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ConfirmDialog, Modal, ModalBody, ModalFooter, ModalHeader } from '../components/Modal';
 import {
   AlertCircle,
   AlertTriangle,
@@ -524,27 +525,19 @@ export default function BudgetPlanningPage() {
       </section>
 
       {/* Add / Edit Budget Popup */}
-      {isBudgetModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
-          <div className="my-auto w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  {editingBudget ? 'Edit Budget' : 'Add Budget'}
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Allocate budget and select bills from Pending Payments.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsBudgetModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
+      <Modal
+        isOpen={isBudgetModalOpen}
+        onClose={() => !isSaving && setIsBudgetModalOpen(false)}
+        size="md"
+        closeOnBackdrop={!isSaving}
+        closeOnEscape={!isSaving}
+      >
+        <ModalHeader
+          title={editingBudget ? 'Edit Budget' : 'Add Budget'}
+          description="Allocate budget and select bills from Pending Payments."
+          onClose={isSaving ? undefined : () => setIsBudgetModalOpen(false)}
+        />
+        <ModalBody className="space-y-5">
             {formError && (
               <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                 <AlertCircle className="h-4 w-4 shrink-0" />
@@ -706,31 +699,21 @@ export default function BudgetPlanningPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+        </ModalBody>
+      </Modal>
 
       {/* Add Bill Modal (Select from Pending Payments) */}
-      {isBillPickerOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
-            <div className="flex items-start justify-between border-b border-slate-100 p-5">
-              <div>
-                <h3 className="text-lg font-extrabold text-slate-900">
-                  Select Pending Payment Bills
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Select one or more bills from Pending Payments. Already allocated bills are excluded.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsBillPickerOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      <Modal
+        isOpen={isBillPickerOpen}
+        onClose={() => setIsBillPickerOpen(false)}
+        size="md"
+        zIndexClass="z-[60]"
+      >
+        <ModalHeader
+          title="Select Pending Payment Bills"
+          description="Select one or more bills from Pending Payments. Already allocated bills are excluded."
+          onClose={() => setIsBillPickerOpen(false)}
+        />
 
             <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-xs">
               <span className="font-bold text-slate-600">
@@ -842,29 +825,22 @@ export default function BudgetPlanningPage() {
                 Confirm Selection
               </button>
             </div>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* View Budget Modal */}
-      {viewingBudget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-lg font-extrabold text-slate-900">
-                  Budget Details ({viewingBudget.budget_date || '—'})
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500">{viewingBudget.budget_code}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setViewingBudget(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      <Modal
+        isOpen={Boolean(viewingBudget)}
+        onClose={() => setViewingBudget(null)}
+        size="md"
+      >
+        <ModalHeader
+          title={`Budget Details (${viewingBudget?.budget_date || '—'})`}
+          description={viewingBudget?.budget_code}
+          onClose={() => setViewingBudget(null)}
+        />
+        <ModalBody className="space-y-5">
+          {viewingBudget && (
+            <>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="rounded-xl bg-slate-50 p-3 border border-slate-200">
@@ -936,46 +912,29 @@ export default function BudgetPlanningPage() {
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      )}
+            </>
+          )}
+        </ModalBody>
+      </Modal>
 
       {/* Delete Confirmation Popup */}
-      {deletingBudget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-start gap-3">
-              <span className="rounded-xl bg-rose-50 p-2.5 text-rose-600">
-                <Trash2 className="h-5 w-5" />
-              </span>
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">Delete Budget?</h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Are you sure you want to delete the budget from{' '}
-                  <strong className="text-slate-800">{deletingBudget.budget_date || deletingBudget.budget_code}</strong>? The original bills in Pending Payments will not be deleted.
-                </p>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setDeletingBudget(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => void handleConfirmDelete()}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60"
-              >
-                {isDeleting ? 'Deleting...' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        isOpen={Boolean(deletingBudget)}
+        onClose={() => !isDeleting && setDeletingBudget(null)}
+        onConfirm={() => void handleConfirmDelete()}
+        title="Delete Budget?"
+        description={
+          deletingBudget ? (
+            <>
+              Are you sure you want to delete the budget from{' '}
+              <strong className="text-slate-800">{deletingBudget.budget_date || deletingBudget.budget_code}</strong>? The original bills in Pending Payments will not be deleted.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete"
+        variant="danger"
+        isLoading={isDeleting}
+      />
     </div>
   );
 }

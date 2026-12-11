@@ -56,6 +56,11 @@ interface InvoiceInput {
   paymentDate?: string;
   rtgsDoneDate?: string | null;
   referenceNumber?: string | null;
+  adjustment?: 'Yes' | 'No';
+}
+
+function normalizeAdjustment(value: unknown): 'Yes' | 'No' {
+  return String(value ?? '').trim().toLowerCase() === 'yes' ? 'Yes' : 'No';
 }
 
 function defaultPaymentStatus(total: number, paid: number, dueDate?: string | null) {
@@ -182,6 +187,7 @@ interface PaymentFilterOptions {
   vendor?: unknown;
   startDate?: unknown;
   endDate?: unknown;
+  adjustment?: unknown;
 }
 
 function buildPaymentFilterClause(
@@ -238,6 +244,12 @@ function buildPaymentFilterClause(
     params.push(options.endDate.trim());
   }
 
+  const adj = typeof options.adjustment === 'string' ? options.adjustment.trim().toLowerCase() : '';
+  if (adj === 'yes' || adj === 'no') {
+    whereSql += ` AND p.adjustment = ?`;
+    params.push(adj === 'yes' ? 'Yes' : 'No');
+  }
+
   return { whereSql, params };
 }
 
@@ -289,8 +301,8 @@ router.get('/summary', requireAuth, async (req: AuthRequest, res: Response) => {
 // GET /api/payments
 router.get('/', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const { search, filter, status, vendor, startDate, endDate } = req.query;
-    const { whereSql, params } = buildPaymentFilterClause(filter, search, { status, vendor, startDate, endDate });
+    const { search, filter, status, vendor, startDate, endDate, adjustment } = req.query;
+    const { whereSql, params } = buildPaymentFilterClause(filter, search, { status, vendor, startDate, endDate, adjustment });
 
     let sql = `
       SELECT
@@ -403,6 +415,7 @@ router.post('/', requireAuth, requirePermission('payments.create'), async (req: 
       paymentDate: req.body.paymentDate || req.body.rtgsDoneDate || undefined,
       rtgsDoneDate: req.body.rtgsDoneDate || null,
       referenceNumber: req.body.referenceNumber ?? null,
+      adjustment: normalizeAdjustment(req.body.adjustment),
     };
     const validationError = validateInvoice(invoice);
     if (validationError) return res.status(400).json({ success: false, message: validationError });
@@ -423,8 +436,8 @@ router.post('/', requireAuth, requirePermission('payments.create'), async (req: 
       `INSERT INTO payment_entries (
         voucher_number, company_name, invoice_number, bill_id, bill_file_url, invoice_date, vendor_name, vendor_id,
         total_amount, amount_paid, due_amount, due_date, gst_rate, client_type, party_name, payment_type,
-        payment_mode, payment_status, gst_type, amount, payment_date, rtgs_done_date, payment_reference, status, created_by
-      ) VALUES (?, 'VVK Engineering', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'vendor', ?, 'vendor_payment', ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+        payment_mode, payment_status, gst_type, amount, payment_date, rtgs_done_date, payment_reference, adjustment, status, created_by
+      ) VALUES (?, 'VVK Engineering', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'vendor', ?, 'vendor_payment', ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
       [
         voucherNumber,
         invoice.invoiceNumber.trim(),
@@ -446,6 +459,7 @@ router.post('/', requireAuth, requirePermission('payments.create'), async (req: 
         invoice.paymentDate || invoice.rtgsDoneDate || null,
         invoice.rtgsDoneDate || null,
         invoice.referenceNumber?.trim() || null,
+        invoice.adjustment || 'No',
         req.user!.id,
       ]
     );
@@ -509,6 +523,7 @@ router.put('/:id', requireAuth, requirePermission('payments.create'), async (req
       paymentDate: resolvedPaymentDate,
       rtgsDoneDate: resolvedRtgsDate,
       referenceNumber: req.body.referenceNumber !== undefined ? (req.body.referenceNumber ?? null) : (current.payment_reference ?? null),
+      adjustment: normalizeAdjustment(req.body.adjustment !== undefined ? req.body.adjustment : current.adjustment),
     };
     const validationError = validateInvoice(invoice);
     if (validationError) return res.status(400).json({ success: false, message: validationError });
@@ -546,6 +561,7 @@ router.put('/:id', requireAuth, requirePermission('payments.create'), async (req
         payment_date = ?,
         rtgs_done_date = ?,
         payment_reference = ?,
+        adjustment = ?,
         company_name = 'VVK Engineering'
       WHERE id = ?`,
       [
@@ -568,6 +584,7 @@ router.put('/:id', requireAuth, requirePermission('payments.create'), async (req
         invoice.paymentDate || invoice.rtgsDoneDate || null,
         invoice.rtgsDoneDate || null,
         invoice.referenceNumber?.trim() || null,
+        invoice.adjustment || 'No',
         paymentId,
       ]
     );
