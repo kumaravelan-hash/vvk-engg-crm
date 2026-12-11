@@ -27,7 +27,8 @@ if (process.env.DATABASE_URL) {
     queueLimit: 0,
     enableKeepAlive: true,
     keepAliveInitialDelay: 0,
-  });
+    allowPublicKeyRetrieval: true,
+  } as mysql.PoolOptions);
 }
 
 export async function query<T = any>(sql: string, params: any[] = []): Promise<T[]> {
