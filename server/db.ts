@@ -1,6 +1,7 @@
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
+import { seedLiveVendors } from './seedVendors';
 
 dotenv.config();
 
@@ -408,6 +409,8 @@ export async function initDatabase() {
         (3, 'VVK-BDG-2026-003', 'FY 2026-2027', 'Marketing & Dealer Network', 'Regional Dealer Meet & Partner Onboarding', 1500000.00, 450000.00, 450000.00, 1050000.00, 'annual', 'active', 'Promotional campaigns and channel support', 1);
       `);
     }
+
+    await seedLiveVendors(pool);
 
     console.log('[VVK Database] Initialization complete.');
   } catch (error) {
