@@ -1936,26 +1936,23 @@ const LIVE_VENDORS = [
 ];
 
 export async function seedLiveVendors(pool: mysql.Pool): Promise<void> {
-  const [existingRows]: any = await pool.query('SELECT vendor_name, vendor_code FROM vendors');
+  const [existingRows]: any = await pool.query('SELECT vendor_name FROM vendors');
   const existingNames = new Set(existingRows.map((r: any) => String(r.vendor_name || '').trim().toLowerCase()));
-  const existingCodes = new Set(existingRows.map((r: any) => String(r.vendor_code || '').trim().toLowerCase()).filter(Boolean));
 
   let inserted = 0;
   for (const v of LIVE_VENDORS) {
     const nameKey = String(v.vendor_name || '').trim().toLowerCase();
-    const codeKey = String(v.vendor_code || '').trim().toLowerCase();
-    if (!nameKey || existingNames.has(nameKey) || (codeKey && existingCodes.has(codeKey))) {
+    if (!nameKey || existingNames.has(nameKey)) {
       continue;
     }
 
     await pool.query(
       `INSERT INTO vendors (
-        vendor_code, vendor_name, gstin, contact_person_name, contact_person_number, contact_person_email,
+        vendor_name, gstin, contact_person_name, contact_person_number, contact_person_email,
         bank_name, pan_number, bank_account_number, bank_branch, ifsc_code,
         address, state, country, zipcode, billing_address, billing_state, billing_country, billing_zipcode
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        v.vendor_code,
         v.vendor_name,
         v.gstin,
         v.contact_person_name,
@@ -1977,7 +1974,6 @@ export async function seedLiveVendors(pool: mysql.Pool): Promise<void> {
       ]
     );
     existingNames.add(nameKey);
-    if (codeKey) existingCodes.add(codeKey);
     inserted++;
   }
 
