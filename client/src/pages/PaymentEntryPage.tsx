@@ -41,7 +41,6 @@ interface PaymentItem {
   payment_date: string | null;
   rtgs_done_date: string | null;
   payment_reference: string | null;
-  adjustment?: 'Yes' | 'No';
   payment_status: 'unpaid' | 'paid' | 'partial' | 'overdue';
 }
 
@@ -88,7 +87,6 @@ export default function PaymentEntryPage() {
   // Filters & Pagination
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilterOption>('all');
-  const [adjustmentFilter, setAdjustmentFilter] = useState<'all' | 'Yes' | 'No'>('all');
   const [vendorFilter, setVendorFilter] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -120,7 +118,6 @@ export default function PaymentEntryPage() {
   const [paymentMode, setPaymentMode] = useState<'upi' | 'bank_transfer' | 'cash' | 'cheque' | 'card'>('bank_transfer');
   const [rtgsDoneDate, setRtgsDoneDate] = useState('');
   const [referenceNumber, setReferenceNumber] = useState('');
-  const [adjustment, setAdjustment] = useState<'Yes' | 'No'>('No');
   const [dueDate, setDueDate] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -135,7 +132,6 @@ export default function PaymentEntryPage() {
       const queryParams = new URLSearchParams();
       if (search.trim()) queryParams.set('search', search.trim());
       if (statusFilter !== 'all') queryParams.set('status', statusFilter);
-      if (adjustmentFilter !== 'all') queryParams.set('adjustment', adjustmentFilter);
       if (vendorFilter.trim()) queryParams.set('vendor', vendorFilter.trim());
       if (startDate) queryParams.set('startDate', startDate);
       if (endDate) queryParams.set('endDate', endDate);
@@ -167,7 +163,7 @@ export default function PaymentEntryPage() {
       fetchData();
     }, 200);
     return () => clearTimeout(timer);
-  }, [search, statusFilter, adjustmentFilter, vendorFilter, startDate, endDate]);
+  }, [search, statusFilter, vendorFilter, startDate, endDate]);
 
   useEffect(() => {
     let active = true;
@@ -267,7 +263,6 @@ export default function PaymentEntryPage() {
 
       const invoiceYmd = item.invoice_date?.slice(0, 10) || '';
       if (startDate && (!invoiceYmd || invoiceYmd < startDate)) return false;
-      if (adjustmentFilter !== 'all' && (item.adjustment || 'No') !== adjustmentFilter) return false;
       if (endDate && (!invoiceYmd || invoiceYmd > endDate)) return false;
 
       if (searchNeedle) {
@@ -288,10 +283,10 @@ export default function PaymentEntryPage() {
 
       return true;
     });
-  }, [payments, search, statusFilter, adjustmentFilter, vendorFilter, startDate, endDate]);
+  }, [payments, search, statusFilter, vendorFilter, startDate, endDate]);
 
   const hasActiveFilters = Boolean(
-    search.trim() || statusFilter !== 'all' || adjustmentFilter !== 'all' || vendorFilter.trim() || startDate || endDate
+    search.trim() || statusFilter !== 'all' || vendorFilter.trim() || startDate || endDate
   );
 
   const clearFilters = () => {
@@ -323,7 +318,6 @@ export default function PaymentEntryPage() {
     setPaymentMode('bank_transfer');
     setRtgsDoneDate('');
     setReferenceNumber('');
-    setAdjustment('No');
     setDueDate('');
     setFormError(null);
     setIsModalOpen(true);
@@ -350,7 +344,6 @@ export default function PaymentEntryPage() {
     setPaymentMode(payment.payment_mode || 'bank_transfer');
     setRtgsDoneDate(payment.rtgs_done_date?.slice(0, 10) || '');
     setReferenceNumber(payment.payment_reference || '');
-    setAdjustment(payment.adjustment === 'Yes' ? 'Yes' : 'No');
     setDueDate(payment.due_date?.slice(0, 10) || '');
     setFormError(null);
     setIsModalOpen(true);
@@ -400,7 +393,6 @@ export default function PaymentEntryPage() {
         paymentDate: rtgsDoneDate || null,
         rtgsDoneDate: rtgsDoneDate || null,
         referenceNumber: referenceNumber.trim() || null,
-        adjustment,
         dueDate: dueDate || undefined,
         paymentStatus,
       };
@@ -634,28 +626,6 @@ export default function PaymentEntryPage() {
                 </button>
               );
             })}
-            <span className="ml-2 text-xs font-bold uppercase tracking-wider text-slate-400">Adjustment:</span>
-            {(['all', 'Yes', 'No'] as const).map((opt) => {
-              const isSelected = adjustmentFilter === opt;
-              return (
-                <button
-                  key={`adj-${opt}`}
-                  type="button"
-                  onClick={() => setAdjustmentFilter(opt)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
-                    isSelected
-                      ? opt === 'Yes'
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : opt === 'No'
-                          ? 'bg-slate-800 text-white border-slate-800'
-                          : 'bg-vvk-700 text-white border-vvk-700'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  {opt === 'all' ? 'All' : opt}
-                </button>
-              );
-            })}
           </div>
 
           {/* Vendor / Supplier Filter & Custom Date Range */}
@@ -776,7 +746,6 @@ export default function PaymentEntryPage() {
                     <th className="py-3 px-4">Payment Status</th>
                     <th className="py-3 px-4">RTGS Done Date</th>
                     <th className="py-3 px-4">Reference Number</th>
-                    <th className="py-3 px-4">Adjustment</th>
                     <th className="py-3 px-4">Payment Mode</th>
                     <th className="py-3 px-4">Due Date</th>
                     <th className="py-3 px-4">Bill ID</th>
@@ -824,15 +793,6 @@ export default function PaymentEntryPage() {
                         </td>
                         <td className="py-3 px-4 font-mono text-slate-500 whitespace-nowrap">{formatDisplayDate(p.rtgs_done_date)}</td>
                         <td className="py-3 px-4 font-mono text-slate-700 whitespace-nowrap">{p.payment_reference || '—'}</td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                            p.adjustment === 'Yes'
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}>
-                            {p.adjustment === 'Yes' ? 'Yes' : 'No'}
-                          </span>
-                        </td>
                         <td className="py-3 px-4 whitespace-nowrap capitalize">{p.payment_mode.replace('_', ' ')}</td>
                         <td className="py-3 px-4 font-mono text-slate-500 whitespace-nowrap">{formatDisplayDate(p.due_date)}</td>
                         <td className="py-3 px-4 font-mono whitespace-nowrap">{p.bill_id}</td>
@@ -1273,17 +1233,6 @@ export default function PaymentEntryPage() {
                     placeholder="e.g. UTR / RTGS Ref No."
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-vvk-600"
                   />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Adjustment</label>
-                  <select
-                    value={adjustment}
-                    onChange={(e) => setAdjustment(e.target.value as 'Yes' | 'No')}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-vvk-600"
-                  >
-                    <option value="No">No</option>
-                    <option value="Yes">Yes</option>
-                  </select>
                 </div>
               </div>
 
